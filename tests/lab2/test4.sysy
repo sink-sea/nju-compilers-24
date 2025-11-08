@@ -1,0 +1,24 @@
+const int a = 1;
+const int b = 2, c = 3, d = 4;
+const int A[10] = {8, 7, 4};
+
+void print(int x, int y) {
+}
+
+int func() {
+    int c;
+    {
+        print(a, b);
+        if (cond) {
+            c = a + b;
+            {
+            }
+        }
+        else if (cond2) {
+            return;
+        }
+        else
+            c = 1;
+    }
+    return -3;
+}
