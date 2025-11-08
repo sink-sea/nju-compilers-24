@@ -1,5 +1,8 @@
 import java.io.IOException;
+
+import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.RecognitionException;
+import org.antlr.v4.runtime.tree.*;
 import org.antlr.v4.runtime.*;
 
 public class Main {
@@ -24,23 +27,26 @@ public class Main {
 
     public static void main(String[] args) throws IOException, RecognitionException {
         if (args.length < 1) {
-            System.err.println("missing filename");
+            System.out.println("missing filename");
             return;
         }
         CharStream input = CharStreams.fromFileName(args[0]);
         SysYLexer lexer = new SysYLexer(input);
-        LexerErrorListener myErrorListener = new LexerErrorListener();
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        SysYParser parser = new SysYParser(tokens);
 
-        lexer.removeErrorListeners();
-        lexer.addErrorListener(myErrorListener);
+        ParserErrorListener errorListener = new ParserErrorListener();
+        parser.removeErrorListeners();
+        parser.addErrorListener(errorListener);
 
-        var Tokens = lexer.getAllTokens();
-        if (myErrorListener.hasError()) {
-            myErrorListener.printLexerErrorInformation();
+        ParseTree tree = parser.program();
+        Listener listener = new Listener(parser);
+        ParseTreeWalker walker = new ParseTreeWalker();
+
+        if (errorListener.hasError()) {
+            errorListener.printParserErrorInformation();
         } else {
-            for (var token : Tokens) {
-                printTokenInformation(token);
-            }
+            walker.walk(listener, tree);
         }
     }
 }
