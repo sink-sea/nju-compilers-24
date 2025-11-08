@@ -10,76 +10,108 @@ compUnit
 
 decl : constDecl | varDecl ;
 
-constDecl : CONST bType constDef (COMMA constDef)*? SEMICOLON;
+constDecl : CONST bType constDef (commaConstDef)*? SEMICOLON;
 
-bType : INT ;
+commaConstDef : COMMA constDef ;
 
-constDef : IDENT (bracktExp)*? ASSIGN constInitVal ;
+bType : type=INT ;
+
+constDef : IDENT (bracktExp)*? assignInitVal ;
+
+// assignConstInitVal : ASSIGN constInitVal ;
 
 bracktExp: L_BRACKT exp R_BRACKT ;
 
-constInitVal 
-    : exp
-    | L_BRACE (constInitVal (COMMA constInitVal)*?)? R_BRACE
+// constInitVal : initVal ;
+
+varDecl : bType varDef (commaVarDef)*? SEMICOLON;
+
+commaVarDef : COMMA varDef ;
+
+varDef
+    : IDENT (bracktExp)*? assignInitVal
+    | IDENT (bracktExp)*?
     ;
 
-varDecl : bType varDef (COMMA varDef)*? SEMICOLON;
-
-varDef 
-    : IDENT (bracktExp)*? ASSIGN initVal #varDefInit
-    | IDENT (bracktExp)*? #varDefNoInit;
+assignInitVal : ASSIGN initVal ;
 
 initVal 
     : exp
-    | L_BRACE (initVal (COMMA initVal)*?)? R_BRACE
+    | L_BRACE (initVal (commaInitVal)*?)? R_BRACE
     ;
 
-funcDef : funcType funcName L_PAREN (funcFParams)? R_PAREN block ;
+commaInitVal : COMMA initVal ;
+
+funcDef : funcType funcName parenFuncFParams block ;
+
+parenFuncFParams : L_PAREN (funcFParams)? R_PAREN ;
 
 funcName : IDENT ;
 
-funcType : VOID | INT ;
+funcType : type=(VOID | INT) ;
 
-funcFParams : funcFParam (COMMA funcFParam)? ;
+funcFParams : funcFParam (commaFuncFParam)*? ;
 
-funcFParam : bType IDENT (L_BRACKT R_BRACKT (bracktExp)*?)? ;
+commaFuncFParam : COMMA funcFParam ;
+
+funcFParam : bType funcFParamIdent ;
+
+funcFParamIdent : IDENT (L_BRACKT R_BRACKT (bracktExp)*?)? ;
 
 block : L_BRACE (blockItem)*? R_BRACE ;
 
 blockItem : decl | stmt ;
 
-stmt 
-    : lVal ASSIGN exp SEMICOLON #stmtAssign
+stmt : stmtConds ;
+
+stmtConds
+    : lVal assignExp SEMICOLON #stmtAssign
     | exp? SEMICOLON #stmtExp
     | block #stmtBlock
-    | IF L_PAREN cond R_PAREN stmt (ELSE stmt)? #stmtIf
-    | WHILE L_PAREN cond R_PAREN stmt #stmtWhile
+    | IF parenCond stmt (elseStmt)? #stmtIf
+    | WHILE parenCond stmt #stmtWhile
     | BREAK SEMICOLON #stmtBreak
     | CONTINUE SEMICOLON #stmtContinue
     | RETURN exp? SEMICOLON #stmtReturn
     ;
 
+parenCond : L_PAREN cond R_PAREN ;
+
+assignExp : ASSIGN exp ;
+
+elseStmt : ELSE stmt ;
+
 lVal : IDENT (bracktExp)*? ;
 
 cond 
-    : exp #condExp
-    | cond op=(LT | GT | LE | GE) cond #condLG
-    | cond op=(EQ | NEQ) cond #condEq
-    | cond AND cond #condAnd
-    | cond OR cond # condOr
+    : exp
+    | cond opCond
+    ;
+
+opCond
+    : op=(LT | GT | LE | GE) cond
+    | op=(EQ | NEQ) cond
+    | op=AND cond
+    | op=OR cond
     ;
 
 number : INTEGER_CONST ;
 
-unaryOp : PLUS | MINUS | NOT ;
+unaryOp : op=(PLUS | MINUS | NOT) ;
 
-funcRParams : exp (COMMA exp)*? ;
+funcRParams : exp (commaExp)*? ;
 
-exp : L_PAREN exp R_PAREN # expPAREN
+commaExp : COMMA exp ;
+
+exp : L_PAREN exp R_PAREN # expParen
     | lVal #expLVal
     | number # expNumber
     | IDENT L_PAREN funcRParams? R_PAREN # expFuncR
     | unaryOp exp #expUnary
-    | exp op=(MUL | DIV | MOD) exp # expHigher
-    | exp op=(PLUS | MINUS) exp #expLower
+    | exp opExp #expOpExp
+    ;
+
+opExp
+    : op=(MUL | DIV | MOD) exp
+    | op=(PLUS | MINUS) exp
     ;
